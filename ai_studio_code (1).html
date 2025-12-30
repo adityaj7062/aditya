@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator Vault</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --dark-background: #1a1a2e;
+            --deep-charcoal: #0f0f1b;
+            --neon-blue: #00ffff;
+            --neon-cyan: #00ccff;
+            --soft-purple: #8a2be2;
+            --gradient-primary: linear-gradient(45deg, #8a2be2, #00ffff);
+            --gradient-button: linear-gradient(135deg, #00ffff, #00ccff);
+            --text-color-light: #e0e0e0;
+            --text-color-dark: #a0a0a0;
+            --glass-blur: blur(10px);
+            --glass-background: rgba(255, 255, 255, 0.08);
+            --card-background: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--deep-charcoal), var(--dark-background));
+            color: var(--text-color-light);
+            overflow: hidden; /* Prevent scrollbar for animations */
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px; /* Typical phone width */
+            height: 100vh;
+            max-height: 800px; /* Typical phone height */
+            background: var(--dark-background);
+            border-radius: 30px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5), 0 0 100px rgba(138, 43, 226, 0.2);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: none; /* Hidden by default, shown with vault */
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: var(--glass-blur);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            font-size: 0.8em;
+            color: var(--text-color-dark);
+            box-sizing: border-box;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            transition: all 0.3s ease-in-out;
+            z-index: 10;
+        }
+        .status-bar.visible {
+            display: flex;
+        }
+        .status-bar span {
+            display: flex;
+            align-items: center;
+        }
+        .status-bar i {
+            margin-left: 5px;
+        }
+
+        /* Screen Management */
+        .screen {
+            flex-grow: 1;
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--dark-background);
+            transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+            z-index: 1;
+        }
+        .screen.active {
+            display: flex;
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .screen.slide-left {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+        .screen.slide-right {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        .screen.vault-active {
+            padding-bottom: 70px; /* Space for bottom nav */
+            box-sizing: border-box;
+        }
+
+
+        /* Set PIN Screen */
+        #set-pin-screen {
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            gap: 30px;
+        }
+        #set-pin-screen h2 {
+            font-size: 1.8em;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        .pin-display {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .pin-digit {
+            width: 40px;
+            height: 50px;
+            background: var(--glass-background);
+            backdrop-filter: var(--glass-blur);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5em;
+            font-weight: 600;
+            color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        .pin-digit.filled {
+            box-shadow: 0 0 20px var(--neon-cyan), 0 0 30px var(--soft-purple);
+        }
+
+        /* Calculator Screen */
+        #calculator-screen {
+            justify-content: flex-end;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .calc-display {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            padding: 20px 10px;
+            font-size: 3.5em;
+            font-weight: 700;
+            color: var(--text-color-light);
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .calc-display #current-operand {
+            min-height: 1.2em; /* Ensure consistent height */
+        }
+        .calculator-keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+        .calc-button {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--card-background);
+            backdrop-filter: var(--glass-blur);
+            border: none;
+            color: var(--text-color-light);
+            font-size: 1.8em;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .calc-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s ease, height 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .calc-button:active::before {
+            width: 150%;
+            height: 150%;
+            opacity: 1;
+        }
+        .calc-button.operator {
+            background: var(--gradient-button);
+            color: var(--deep-charcoal);
+            text-shadow: none;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            font-weight: 600;
+        }
+        .calc-button.equals {
+            background: linear-gradient(135deg, var(--soft-purple), var(--neon-blue));
+            color: var(--deep-charcoal);
+            grid-column: span 2;
+            border-radius: 35px; /* Half height for pill shape */
+            width: auto;
+            box-shadow: 0 0 25px var(--soft-purple), 0 0 35px var(--neon-blue);
+        }
+        .calc-button.clear {
+            background-color: #ff3b3b;
+            color: var(--text-color-light);
+            box-shadow: 0 0 20px rgba(255, 59, 59, 0.5);
+        }
+        .calc-button.pin-enter {
+             background: linear-gradient(135deg, var(--soft-purple), var(--neon-blue));
+            color: var(--deep-charcoal);
+            box-shadow: 0 0 25px var(--soft-purple), 0 0 35px var(--neon-blue);
+        }
+
+        /* Vault Unlock Animation */
+        .vault-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--dark-background);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .vault-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .vault-overlay .lock-icon {
+            font-size: 5em;
+            color: var(--neon-blue);
+            animation: pulse-glow 1.5s infinite alternate;
+            margin-bottom: 20px;
+        }
+        .vault-overlay h2 {
+            font-size: 2em;
+            color: var(--text-color-light);
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        @keyframes pulse-glow {
+            from {
+                text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-cyan);
+            }
+            to {
+                text-shadow: 0 0 20px var(--neon-blue), 0 0 40px var(--soft-purple);
+            }
+        }
+
+        /* Vault Home Screen */
+        #vault-home-screen {
+            padding: 20px;
+            box-sizing: border-box;
+            gap: 20px;
+            overflow-y: auto;
+            position: relative;
+            background: linear-gradient(180deg, rgba(0,0,0,0.1), rgba(0,0,0,0.3)), url('https://source.unsplash.com/random/400x800?abstract-dark-gradient') no-repeat center center/cover;
+            animation: vault-reveal 0.5s ease-out forwards;
+            padding-top: 50px; /* Space for status bar */
+        }
+        @keyframes vault-reveal {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .vault-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .vault-header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, var(--neon-blue), var(--soft-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            margin-bottom: 5px;
+        }
+        .vault-header .lock-icon-small {
+            font-size: 1.5em;
+            color: var(--neon-cyan);
+            margin-right: 10px;
+        }
+        .vault-header p {
+            font-size: 1em;
+            color: var(--text-color-dark);
+        }
+
+        .vault-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            padding: 10px;
+        }
+
+        .vault-card {
+            background: var(--glass-background);
+            backdrop-filter: var(--glass-blur);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .vault-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            border: 2px solid transparent;
+            background: linear-gradient(45deg, var(--neon-blue), var(--soft-purple)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .vault-card:hover::before {
+            opacity: 1;
+        }
+        .vault-card:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+        }
+
+        .vault-card i {
+            font-size: 3.5em;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            margin-bottom: 15px;
+        }
+        .vault-card h3 {
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--text-color-light);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 70px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: var(--glass-blur);
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            display: none; /* Hidden by default */
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            transform: translateY(100%);
+            transition: transform 0.4s ease-out, opacity 0.4s ease-out;
+            opacity: 0;
+        }
+        .bottom-nav.visible {
+            display: flex;
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-color-dark);
+            font-size: 0.75em;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        .nav-item i {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+            transition: color 0.3s ease;
+        }
+        .nav-item.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+        .nav-item.active i {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px rgba(138, 43, 226, 0.5);
+        }
+
+        /* Generic Vault Content Screen */
+        .vault-content-screen {
+            padding: 20px;
+            box-sizing: border-box;
+            background: linear-gradient(180deg, rgba(0,0,0,0.1), rgba(0,0,0,0.3)), url('https://source.unsplash.com/random/400x800?abstract-dark-gradient-blur') no-repeat center center/cover;
+            padding-top: 50px;
+            position: relative;
+        }
+        .vault-content-screen h2 {
+            font-size: 2em;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .content-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: var(--glass-blur);
+            border-radius: 15px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px; /* Space above for nav */
+        }
+        .content-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .content-button {
+            background: var(--gradient-button);
+            color: var(--deep-charcoal);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        .content-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 25px var(--soft-purple);
+        }
+        .content-button.danger {
+            background: #ff3b3b;
+            color: var(--text-color-light);
+            box-shadow: 0 0 15px rgba(255, 59, 59, 0.4);
+        }
+
+
+        /* Gallery Specific */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            padding: 10px;
+        }
+        .gallery-item {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease;
+        }
+        .gallery-item:hover {
+            transform: scale(1.05);
+        }
+        .gallery-item.placeholder {
+            background: var(--card-background);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            color: var(--text-color-dark);
+        }
+
+        /* Fullscreen Viewer */
+        .fullscreen-viewer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .fullscreen-viewer.active {
+            display: flex;
+        }
+        .fullscreen-viewer img, .fullscreen-viewer video {
+            max-width: 90%;
+            max-height: 80%;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+        .fullscreen-viewer .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.5em;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+        .fullscreen-viewer .close-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+        .fullscreen-viewer .viewer-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        .viewer-controls button {
+            background: var(--gradient-button);
+            color: var(--deep-charcoal);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+        .viewer-controls button.danger {
+            background: #ff3b3b;
+            color: var(--text-color-light);
+            box-shadow: 0 0 15px rgba(255, 59, 59, 0.4);
+        }
+
+        /* Video Player */
+        #video-player {
+            width: 100%;
+            height: auto;
+            background-color: black;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .video-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 10px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+        .video-controls button, .video-controls input[type="range"] {
+            background: var(--card-background);
+            border: none;
+            color: var(--neon-blue);
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.2s ease;
+        }
+        .video-controls button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--neon-cyan);
+        }
+        .video-controls input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100px;
+            height: 8px;
+            background: var(--text-color-dark);
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+            border-radius: 5px;
+        }
+        .video-controls input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            cursor: pointer;
+            box-shadow: 0 0 5px var(--neon-blue);
+        }
+        .video-controls input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            cursor: pointer;
+            box-shadow: 0 0 5px var(--neon-blue);
+        }
+        .video-player-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Browser & YouTube */
+        .webview-container {
+            flex-grow: 1;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+        .url-bar {
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .url-bar input {
+            flex-grow: 1;
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-color-light);
+            font-size: 1em;
+            outline: none;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+        .url-bar input::placeholder {
+            color: var(--text-color-dark);
+        }
+        .url-bar button {
+            background: var(--gradient-button);
+            color: var(--deep-charcoal);
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        .browser-iframe {
+            flex-grow: 1;
+            width: 100%;
+            border: none;
+        }
+
+        /* YouTube Specific */
+        .youtube-search {
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .youtube-search input {
+            flex-grow: 1;
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-color-light);
+            font-size: 1em;
+            outline: none;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+        .youtube-search button {
+            background: var(--gradient-button);
+            color: var(--deep-charcoal);
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        .youtube-results {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .youtube-thumbnail {
+            width: 150px;
+            height: 100px;
+            background-color: #333;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .youtube-thumbnail:hover {
+            transform: scale(1.05);
+        }
+        .youtube-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .youtube-thumbnail .play-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2em;
+            color: white;
+            text-shadow: 0 0 5px rgba(0,0,0,0.8);
+        }
+        .youtube-player-iframe {
+            width: 100%;
+            height: 100%; /* Will be overridden by fullscreen style */
+            border: none;
+            background-color: black;
+            display: none; /* Hidden until a video is selected */
+        }
+        .youtube-player-iframe.active {
+            display: block;
+        }
+        .youtube-fullscreen-player {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            z-index: 100;
+            display: none;
+        }
+        .youtube-fullscreen-player.active {
+            display: block;
+        }
+        .youtube-fullscreen-player iframe {
+            width: 100%;
+            height: 100%;
+        }
+
+
+        /* Games Library */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            padding: 10px;
+        }
+        .game-card {
+            background: var(--card-background);
+            backdrop-filter: var(--glass-blur);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 25px rgba(0, 255, 255, 0.5);
+        }
+        .game-card img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .game-card-info {
+            padding: 10px;
+            text-align: center;
+        }
+        .game-card h3 {
+            font-size: 1.1em;
+            margin: 5px 0;
+            color: var(--neon-cyan);
+        }
+        .game-card p {
+            font-size: 0.8em;
+            color: var(--text-color-dark);
+            margin: 0;
+        }
+        .game-fullscreen-iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            z-index: 1000;
+            display: none;
+            background: black;
+        }
+        .game-fullscreen-iframe.active {
+            display: block;
+        }
+        .game-fullscreen-iframe .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+
+        /* Responsive adjustments for smaller screens */
+        @media (max-width: 480px) {
+            .app-container {
+                border-radius: 0;
+                height: 100vh;
+                max-height: unset;
+            }
+            .status-bar {
+                border-top-left-radius: 0;
+                border-top-right-radius: 0;
+            }
+            .calc-button {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5em;
+            }
+            .calc-button.equals {
+                border-radius: 30px;
+            }
+            .calc-display {
+                font-size: 3em;
+            }
+            .vault-header h1 {
+                font-size: 2em;
+            }
+            .vault-card i {
+                font-size: 3em;
+            }
+            .vault-card h3 {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Status Bar -->
+        <div class="status-bar" id="statusBar">
+            <span>9:41 AM <i class="fas fa-wifi"></i></span>
+            <span><i class="fas fa-signal"></i> <i class="fas fa-battery-full"></i> 100%</span>
+        </div>
+
+        <!-- Set PIN Screen -->
+        <div id="set-pin-screen" class="screen active">
+            <h2>Set Your PIN</h2>
+            <div class="pin-display">
+                <div class="pin-digit" id="pin-digit-0"></div>
+                <div class="pin-digit" id="pin-digit-1"></div>
+                <div class="pin-digit" id="pin-digit-2"></div>
+                <div class="pin-digit" id="pin-digit-3"></div>
+            </div>
+            <div class="calculator-keypad">
+                <button class="calc-button" data-value="7">7</button>
+                <button class="calc-button" data-value="8">8</button>
+                <button class="calc-button" data-value="9">9</button>
+                <button class="calc-button clear" data-value="C">C</button>
+
+                <button class="calc-button" data-value="4">4</button>
+                <button class="calc-button" data-value="5">5</button>
+                <button class="calc-button" data-value="6">6</button>
+                <button class="calc-button" data-value="backspace"><i class="fas fa-backspace"></i></button>
+
+                <button class="calc-button" data-value="1">1</button>
+                <button class="calc-button" data-value="2">2</button>
+                <button class="calc-button" data-value="3">3</button>
+                <button class="calc-button equals pin-enter" data-action="set-pin">=</button>
+
+                <div class="calc-button"></div> <!-- Empty for alignment -->
+                <button class="calc-button" data-value="0">0</button>
+                <div class="calc-button"></div> <!-- Empty for alignment -->
+                <div class="calc-button"></div> <!-- Empty for alignment -->
+            </div>
+        </div>
+
+        <!-- Calculator Screen -->
+        <div id="calculator-screen" class="screen">
+            <div class="calc-display">
+                <div id="current-operand">0</div>
+            </div>
+            <div class="calculator-keypad">
+                <button class="calc-button clear" data-action="clear">C</button>
+                <button class="calc-button operator" data-action="percent">%</button>
+                <button class="calc-button operator" data-action="divide">÷</button>
+                <button class="calc-button operator" data-action="multiply">×</button>
+
+                <button class="calc-button" data-value="7">7</button>
+                <button class="calc-button" data-value="8">8</button>
+                <button class="calc-button" data-value="9">9</button>
+                <button class="calc-button operator" data-action="subtract">−</button>
+
+                <button class="calc-button" data-value="4">4</button>
+                <button class="calc-button" data-value="5">5</button>
+                <button class="calc-button" data-value="6">6</button>
+                <button class="calc-button operator" data-action="add">+</button>
+
+                <button class="calc-button" data-value="1">1</button>
+                <button class="calc-button" data-value="2">2</button>
+                <button class="calc-button" data-value="3">3</button>
+                <button class="calc-button equals" data-action="calculate">=</button>
+
+                <button class="calc-button" data-action="sign">+/-</button>
+                <button class="calc-button" data-value="0">0</button>
+                <button class="calc-button" data-value=".">.</button>
+                <button class="calc-button" data-action="backspace"><i class="fas fa-backspace"></i></button>
+            </div>
+        </div>
+
+        <!-- Vault Unlock Overlay -->
+        <div class="vault-overlay" id="vault-unlock-overlay">
+            <i class="fas fa-lock lock-icon"></i>
+            <h2>Vault Unlocked</h2>
+        </div>
+
+        <!-- Vault Home Screen -->
+        <div id="vault-home-screen" class="screen vault-active">
+            <div class="vault-header">
+                <h1><i class="fas fa-shield-alt lock-icon-small"></i> Private Vault</h1>
+                <p>Your secure local storage</p>
+            </div>
+            <div class="vault-cards-grid">
+                <div class="vault-card" data-screen="private-gallery-screen">
+                    <i class="fas fa-image"></i>
+                    <h3>Private Gallery</h3>
+                </div>
+                <div class="vault-card" data-screen="private-videos-screen">
+                    <i class="fas fa-video"></i>
+                    <h3>Private Videos</h3>
+                </div>
+                <div class="vault-card" data-screen="private-browser-screen">
+                    <i class="fas fa-globe"></i>
+                    <h3>Private Browser</h3>
+                </div>
+                <div class="vault-card" data-screen="youtube-screen">
+                    <i class="fab fa-youtube"></i>
+                    <h3>YouTube</h3>
+                </div>
+                <div class="vault-card" data-screen="games-screen">
+                    <i class="fas fa-gamepad"></i>
+                    <h3>Games Library</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Private Gallery Screen -->
+        <div id="private-gallery-screen" class="screen vault-content-screen vault-active">
+            <h2>Private Gallery</h2>
+            <div class="content-area">
+                <div class="gallery-grid" id="gallery-grid">
+                    <!-- Gallery items will be injected here -->
+                    <div class="gallery-item placeholder"><i class="fas fa-image"></i></div>
+                </div>
+            </div>
+            <div class="content-controls">
+                <input type="file" id="gallery-file-input" accept="image/*" multiple style="display: none;">
+                <button class="content-button" id="import-photo-btn"><i class="fas fa-plus"></i> Import Photos</button>
+            </div>
+        </div>
+
+        <!-- Private Videos Screen -->
+        <div id="private-videos-screen" class="screen vault-content-screen vault-active">
+            <h2>Private Videos</h2>
+            <div class="content-area">
+                <div class="video-player-container">
+                    <video id="video-player" controls style="display: none;"></video>
+                    <div class="video-controls" style="display: none;">
+                        <button id="play-pause-btn"><i class="fas fa-play"></i></button>
+                        <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="1">
+                        <input type="range" id="brightness-slider" min="0" max="2" step="0.1" value="1">
+                        <button id="delete-video-btn" class="danger"><i class="fas fa-trash"></i></button>
+                        <button id="download-video-btn"><i class="fas fa-download"></i></button>
+                    </div>
+                </div>
+                <div class="gallery-grid" id="video-grid">
+                    <!-- Video thumbnails will be injected here -->
+                    <div class="gallery-item placeholder"><i class="fas fa-video"></i></div>
+                </div>
+            </div>
+            <div class="content-controls">
+                <input type="file" id="video-file-input" accept="video/*" multiple style="display: none;">
+                <button class="content-button" id="import-video-btn"><i class="fas fa-plus"></i> Import Videos</button>
+            </div>
+        </div>
+
+        <!-- Private Browser Screen -->
+        <div id="private-browser-screen" class="screen vault-content-screen vault-active">
+            <h2>Private Browser</h2>
+            <div class="webview-container">
+                <div class="url-bar">
+                    <input type="text" id="browser-url-input" placeholder="Enter URL or search...">
+                    <button id="browser-go-btn"><i class="fas fa-arrow-right"></i></button>
+                </div>
+                <iframe id="browser-iframe" class="browser-iframe" src="about:blank"></iframe>
+            </div>
+        </div>
+
+        <!-- YouTube Screen -->
+        <div id="youtube-screen" class="screen vault-content-screen vault-active">
+            <h2>YouTube</h2>
+            <div class="webview-container">
+                <div class="youtube-search">
+                    <input type="text" id="youtube-search-input" placeholder="Search YouTube videos...">
+                    <button id="youtube-search-btn"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="youtube-results" id="youtube-results">
+                    <!-- YouTube video thumbnails will be injected here -->
+                </div>
+                <div class="youtube-fullscreen-player" id="youtube-fullscreen-player">
+                    <iframe id="youtube-player-iframe" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <button class="close-btn" id="youtube-close-fullscreen-btn"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Games Library Screen -->
+        <div id="games-screen" class="screen vault-content-screen vault-active">
+            <h2>Games Library</h2>
+            <div class="content-area games-grid" id="games-grid">
+                <div class="game-card" data-game-url="https://gemioli.com/yetisensation/html5/gemioli/">
+                    <img src="https://gemioli.com/yetisensation/html5/assets/icon.png" alt="Game Thumbnail">
+                    <div class="game-card-info">
+                        <h3>Yeti Sensation</h3>
+                        <p>Run from the monster!</p>
+                    </div>
+                </div>
+                <div class="game-card" data-game-url="https://gemioli.com/slinguin/html5/gemioli/">
+                    <img src="https://gemioli.com/slinguin/html5/assets/icon.png" alt="Game Thumbnail">
+                    <div class="game-card-info">
+                        <h3>Slinguin</h3>
+                        <p>Launch the penguin!</p>
+                    </div>
+                </div>
+                <div class="game-card" data-game-url="https://gemioli.com/thesaloon/html5/gemioli/">
+                    <img src="https://gemioli.com/thesaloon/html5/assets/icon.png" alt="Game Thumbnail">
+                    <div class="game-card-info">
+                        <h3>The Saloon</h3>
+                        <p>Wild West adventure.</p>
+                    </div>
+                </div>
+                <div class="game-card" data-game-url="https://gemioli.com/thepirateship/">
+                    <img src="https://gemioli.com/thepirateship/icon.png" alt="Game Thumbnail">
+                    <div class="game-card-info">
+                        <h3>The Pirate Ship</h3>
+                        <p>Sail the high seas!</p>
+                    </div>
+                </div>
+            </div>
+            <iframe id="game-fullscreen-iframe" class="game-fullscreen-iframe" src="" allowfullscreen></iframe>
+            <button class="close-btn" id="game-close-fullscreen-btn" style="display: none;"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Fullscreen Media Viewer -->
+        <div class="fullscreen-viewer" id="media-fullscreen-viewer">
+            <span class="close-btn" id="close-viewer-btn"><i class="fas fa-times"></i></span>
+            <img src="" alt="Full Screen Image" id="fullscreen-image" style="display: none;">
+            <video src="" controls id="fullscreen-video" style="display: none;"></video>
+            <div class="viewer-controls" style="display: none;">
+                <button id="delete-fullscreen-media-btn" class="danger"><i class="fas fa-trash"></i> Delete</button>
+                <button id="download-fullscreen-media-btn"><i class="fas fa-download"></i> Download</button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav" id="bottom-nav">
+            <div class="nav-item active" data-screen="vault-home-screen">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" data-screen="private-gallery-screen">
+                <i class="fas fa-image"></i>
+                <span>Gallery</span>
+            </div>
+            <div class="nav-item" data-screen="private-videos-screen">
+                <i class="fas fa-video"></i>
+                <span>Videos</span>
+            </div>
+            <div class="nav-item" data-screen="private-browser-screen">
+                <i class="fas fa-globe"></i>
+                <span>Browser</span>
+            </div>
+            <div class="nav-item" data-screen="youtube-screen">
+                <i class="fab fa-youtube"></i>
+                <span>YouTube</span>
+            </div>
+            <div class="nav-item" data-screen="games-screen">
+                <i class="fas fa-gamepad"></i>
+                <span>Games</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const setPinScreen = document.getElementById('set-pin-screen');
+            const calculatorScreen = document.getElementById('calculator-screen');
+            const vaultHomeScreen = document.getElementById('vault-home-screen');
+            const vaultUnlockOverlay = document.getElementById('vault-unlock-overlay');
+            const bottomNav = document.getElementById('bottom-nav');
+            const statusBar = document.getElementById('statusBar');
+            const screens = document.querySelectorAll('.screen');
+
+            const pinDigits = document.querySelectorAll('.pin-display .pin-digit');
+            let currentPinInput = '';
+            let savedPIN = localStorage.getItem('vaultPIN');
+            let isPinSettingMode = !savedPIN; // True if PIN is not set yet
+            let vaultUnlocked = false;
+
+            // Calculator logic variables
+            let currentOperand = document.getElementById('current-operand');
+            let calculator = {
+                displayValue: '0',
+                firstOperand: null,
+                waitingForSecondOperand: false,
+                operator: null,
+            };
+
+            // DB for gallery and videos
+            let db;
+            const DB_NAME = 'VaultDB';
+            const DB_VERSION = 1;
+            const GALLERY_STORE = 'galleryStore';
+            const VIDEO_STORE = 'videoStore';
+
+            // --- Database Initialization ---
+            function openDB() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                    request.onupgradeneeded = (event) => {
+                        db = event.target.result;
+                        if (!db.objectStoreNames.contains(GALLERY_STORE)) {
+                            db.createObjectStore(GALLERY_STORE, { keyPath: 'id', autoIncrement: true });
+                        }
+                        if (!db.objectStoreNames.contains(VIDEO_STORE)) {
+                            db.createObjectStore(VIDEO_STORE, { keyPath: 'id', autoIncrement: true });
+                        }
+                    };
+
+                    request.onsuccess = (event) => {
+                        db = event.target.result;
+                        console.log('IndexedDB opened successfully');
+                        resolve();
+                    };
+
+                    request.onerror = (event) => {
+                        console.error('IndexedDB error:', event.target.errorCode);
+                        reject(event.target.errorCode);
+                    };
+                });
+            }
+
+            openDB().then(() => {
+                if (vaultUnlocked) {
+                    loadGalleryItems();
+                    loadVideoItems();
+                }
+            }).catch(error => {
+                console.error('Failed to open IndexedDB:', error);
+                alert('Error initializing local storage for vault.');
+            });
+
+            // --- Screen Management ---
+            function showScreen(screenId, animate = true) {
+                screens.forEach(screen => {
+                    if (screen.id === screenId) {
+                        if (animate) {
+                            screen.classList.add('active');
+                            screen.style.transform = 'translateX(0)';
+                            screen.style.opacity = '1';
+                        } else {
+                            screen.classList.add('active');
+                            screen.style.transition = 'none';
+                            screen.style.transform = 'translateX(0)';
+                            screen.style.opacity = '1';
+                            setTimeout(() => screen.style.transition = '', 0); // Restore transition
+                        }
+                    } else {
+                        if (animate) {
+                            screen.classList.remove('active');
+                            screen.style.transform = 'translateX(100%)';
+                            screen.style.opacity = '0';
+                        } else {
+                            screen.classList.remove('active');
+                            screen.style.transition = 'none';
+                            screen.style.transform = 'translateX(100%)';
+                            screen.style.opacity = '0';
+                            setTimeout(() => screen.style.transition = '', 0);
+                        }
+                    }
+                });
+
+                if (screenId.includes('vault-') && vaultUnlocked) {
+                    bottomNav.classList.add('visible');
+                    statusBar.classList.add('visible');
+                    screens.forEach(s => s.classList.add('vault-active'));
+                } else {
+                    bottomNav.classList.remove('visible');
+                    statusBar.classList.remove('visible');
+                    screens.forEach(s => s.classList.remove('vault-active'));
+                }
+
+                // Update active nav item
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.dataset.screen === screenId) {
+                        item.classList.add('active');
+                    }
+                    // Handle vault home special case for nav
+                    if (screenId.includes('vault-') && screenId !== 'vault-home-screen' && item.dataset.screen === 'vault-home-screen') {
+                        item.classList.add('active'); // Keep home active if in any vault screen
+                    }
+                });
+            }
+
+            // Initial screen setup
+            if (isPinSettingMode) {
+                showScreen('set-pin-screen', false);
+            } else {
+                showScreen('calculator-screen', false);
+            }
+
+            // --- PIN Management ---
+            function updatePinDisplay() {
+                pinDigits.forEach((digit, index) => {
+                    if (index < currentPinInput.length) {
+                        digit.textContent = '*'; // Mask PIN
+                        digit.classList.add('filled');
+                    } else {
+                        digit.textContent = '';
+                        digit.classList.remove('filled');
+                    }
+                });
+            }
+
+            function handlePinInput(value) {
+                if (value === 'C') {
+                    currentPinInput = '';
+                } else if (value === 'backspace') {
+                    currentPinInput = currentPinInput.slice(0, -1);
+                } else if (!isNaN(value) && currentPinInput.length < 4) {
+                    currentPinInput += value;
+                }
+                updatePinDisplay();
+            }
+
+            function handlePinAction() {
+                if (currentPinInput.length === 4) {
+                    if (isPinSettingMode) {
+                        localStorage.setItem('vaultPIN', currentPinInput);
+                        savedPIN = currentPinInput;
+                        isPinSettingMode = false;
+                        currentPinInput = ''; // Clear for next use
+                        alert('PIN set successfully!');
+                        showScreen('calculator-screen');
+                    } else {
+                        // Attempting to unlock vault
+                        if (currentPinInput === savedPIN) {
+                            unlockVault();
+                        } else {
+                            alert('Incorrect PIN!');
+                            currentPinInput = '';
+                            updatePinDisplay();
+                        }
+                    }
+                } else {
+                    alert('PIN must be 4 digits!');
+                }
+            }
+
+            function unlockVault() {
+                vaultUnlocked = true;
+                currentPinInput = ''; // Clear PIN
+                updatePinDisplay();
+                
+                vaultUnlockOverlay.classList.add('active');
+                setTimeout(() => {
+                    vaultUnlockOverlay.classList.remove('active');
+                    showScreen('vault-home-screen');
+                    loadGalleryItems(); // Load content after unlock
+                    loadVideoItems();
+                }, 1500); // Animation duration
+            }
+
+            // --- Calculator Logic ---
+            function updateCalculatorDisplay() {
+                currentOperand.textContent = calculator.displayValue;
+            }
+
+            function inputDigit(digit) {
+                const { displayValue, waitingForSecondOperand } = calculator;
+
+                if (waitingForSecondOperand === true) {
+                    calculator.displayValue = digit;
+                    calculator.waitingForSecondOperand = false;
+                } else {
+                    calculator.displayValue = displayValue === '0' ? digit : displayValue + digit;
+                }
+                updateCalculatorDisplay();
+            }
+
+            function inputDecimal(dot) {
+                if (calculator.waitingForSecondOperand === true) {
+                    calculator.displayValue = '0.';
+                    calculator.waitingForSecondOperand = false;
+                    updateCalculatorDisplay();
+                    return;
+                }
+                if (!calculator.displayValue.includes(dot)) {
+                    calculator.displayValue += dot;
+                }
+                updateCalculatorDisplay();
+            }
+
+            function handleOperator(nextOperator) {
+                const { firstOperand, displayValue, operator } = calculator;
+                const inputValue = parseFloat(displayValue);
+
+                if (operator && calculator.waitingForSecondOperand) {
+                    calculator.operator = nextOperator;
+                    return;
+                }
+
+                if (firstOperand === null) {
+                    calculator.firstOperand = inputValue;
+                } else if (operator) {
+                    const result = performCalculation[operator](firstOperand, inputValue);
+                    calculator.displayValue = String(result);
+                    calculator.firstOperand = result;
+                }
+
+                calculator.waitingForSecondOperand = true;
+                calculator.operator = nextOperator;
+                updateCalculatorDisplay();
+            }
+
+            const performCalculation = {
+                '/': (firstOperand, secondOperand) => firstOperand / secondOperand,
+                '*': (firstOperand, secondOperand) => firstOperand * secondOperand,
+                '+': (firstOperand, secondOperand) => firstOperand + secondOperand,
+                '-': (firstOperand, secondOperand) => firstOperand - secondOperand,
+                '%': (firstOperand, secondOperand) => firstOperand * (secondOperand / 100),
+            };
+
+            function resetCalculator() {
+                calculator.displayValue = '0';
+                calculator.firstOperand = null;
+                calculator.waitingForSecondOperand = false;
+                calculator.operator = null;
+                updateCalculatorDisplay();
+            }
+
+            function toggleSign() {
+                calculator.displayValue = (parseFloat(calculator.displayValue) * -1).toString();
+                updateCalculatorDisplay();
+            }
+
+            function backspaceCalculator() {
+                if (calculator.displayValue.length > 1) {
+                    calculator.displayValue = calculator.displayValue.slice(0, -1);
+                } else {
+                    calculator.displayValue = '0';
+                }
+                updateCalculatorDisplay();
+            }
+
+            // --- Event Listeners for Calculator / PIN Pad ---
+            document.querySelectorAll('.calculator-keypad .calc-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const { value } = e.target.dataset;
+                    const { action } = e.target.dataset;
+
+                    if (setPinScreen.classList.contains('active')) {
+                        if (action === 'set-pin') {
+                            handlePinAction();
+                        } else {
+                            handlePinInput(value || action);
+                        }
+                    } else if (calculatorScreen.classList.contains('active')) {
+                        if (action === 'clear') {
+                            resetCalculator();
+                        } else if (action === 'calculate') {
+                            handleOperator(calculator.operator); // Final calculation
+                            calculator.waitingForSecondOperand = false;
+                            calculator.operator = null; // Clear operator after equals
+                        } else if (action === 'sign') {
+                            toggleSign();
+                        } else if (action === 'backspace') {
+                            backspaceCalculator();
+                        } else if (action) {
+                            handleOperator(action);
+                        } else if (value === '.') {
+                            inputDecimal(value);
+                        } else if (!isNaN(value)) {
+                            inputDigit(value);
+                        }
+
+                        // Check for vault unlock
+                        if (!vaultUnlocked && currentPinInput.length < 4 && !isNaN(value)) {
+                            currentPinInput += value;
+                            if (currentPinInput.length === 4) {
+                                if (currentPinInput === savedPIN) {
+                                    handleOperator(calculator.operator); // ensure calculation is done before transition
+                                    setTimeout(unlockVault, 100); // Small delay to allow calc to finish
+                                } else {
+                                    // Wrong PIN, reset for next attempt
+                                    setTimeout(() => {
+                                        currentPinInput = '';
+                                        // Optional: visual feedback for wrong PIN
+                                    }, 500);
+                                }
+                            }
+                        } else if (vaultUnlocked) {
+                             // If vault is unlocked, clear pin input state
+                            currentPinInput = '';
+                        }
+                    }
+                });
+            });
+
+
+            // --- Vault Navigation ---
+            document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const targetScreen = item.dataset.screen;
+                    showScreen(targetScreen);
+                });
+            });
+
+            document.querySelectorAll('.vault-cards-grid .vault-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const targetScreen = card.dataset.screen;
+                    showScreen(targetScreen);
+                });
+            });
+
+            // --- Gallery Features ---
+            const galleryFileInput = document.getElementById('gallery-file-input');
+            const importPhotoBtn = document.getElementById('import-photo-btn');
+            const galleryGrid = document.getElementById('gallery-grid');
+            const mediaFullscreenViewer = document.getElementById('media-fullscreen-viewer');
+            const fullscreenImage = document.getElementById('fullscreen-image');
+            const fullscreenVideo = document.getElementById('fullscreen-video');
+            const closeViewerBtn = document.getElementById('close-viewer-btn');
+            const deleteFullscreenMediaBtn = document.getElementById('delete-fullscreen-media-btn');
+            const downloadFullscreenMediaBtn = document.getElementById('download-fullscreen-media-btn');
+
+            let currentMediaToDelete = null; // To store {id, type, blobUrl}
+
+            importPhotoBtn.addEventListener('click', () => galleryFileInput.click());
+
+            galleryFileInput.addEventListener('change', async (event) => {
+                const files = event.target.files;
+                if (!files.length) return;
+
+                for (const file of files) {
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = async (e) => {
+                            const transaction = db.transaction([GALLERY_STORE], 'readwrite');
+                            const store = transaction.objectStore(GALLERY_STORE);
+                            const newItem = {
+                                type: file.type,
+                                data: e.target.result, // Base64
+                                timestamp: Date.now()
+                            };
+                            store.add(newItem);
+                            transaction.oncomplete = () => {
+                                console.log('Photo added to gallery');
+                                loadGalleryItems();
+                            };
+                            transaction.onerror = (event) => {
+                                console.error('Error adding photo:', event.target.error);
+                            };
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                }
+                event.target.value = null; // Clear input
+            });
+
+            function loadGalleryItems() {
+                if (!db) return; // Ensure DB is open
+                const transaction = db.transaction([GALLERY_STORE], 'readonly');
+                const store = transaction.objectStore(GALLERY_STORE);
+                const request = store.getAll();
+
+                request.onsuccess = () => {
+                    galleryGrid.innerHTML = ''; // Clear existing
+                    if (request.result.length === 0) {
+                        galleryGrid.innerHTML = '<div class="gallery-item placeholder"><i class="fas fa-image"></i></div>';
+                        return;
+                    }
+                    request.result.forEach(item => {
+                        const img = document.createElement('img');
+                        img.src = item.data;
+                        img.alt = 'Vault Image';
+                        img.classList.add('gallery-item');
+                        img.dataset.id = item.id;
+                        img.addEventListener('click', () => openMediaViewer(item.id, 'image', item.data));
+                        galleryGrid.appendChild(img);
+                    });
+                };
+                request.onerror = (event) => {
+                    console.error('Error loading gallery items:', event.target.error);
+                };
+            }
+
+            function openMediaViewer(id, type, src) {
+                currentMediaToDelete = { id, type, src };
+                mediaFullscreenViewer.classList.add('active');
+                fullscreenImage.style.display = 'none';
+                fullscreenVideo.style.display = 'none';
+                deleteFullscreenMediaBtn.style.display = 'inline-block';
+                downloadFullscreenMediaBtn.style.display = 'inline-block';
+                document.querySelector('.fullscreen-viewer .viewer-controls').style.display = 'flex';
+
+
+                if (type === 'image') {
+                    fullscreenImage.src = src;
+                    fullscreenImage.style.display = 'block';
+                } else if (type === 'video') {
+                    fullscreenVideo.src = src;
+                    fullscreenVideo.style.display = 'block';
+                    fullscreenVideo.load();
+                    fullscreenVideo.play();
+                }
+            }
+
+            function closeMediaViewer() {
+                mediaFullscreenViewer.classList.remove('active');
+                fullscreenImage.src = '';
+                fullscreenVideo.src = '';
+                fullscreenVideo.pause();
+                currentMediaToDelete = null;
+                document.querySelector('.fullscreen-viewer .viewer-controls').style.display = 'none';
+            }
+
+            closeViewerBtn.addEventListener('click', closeMediaViewer);
+
+            deleteFullscreenMediaBtn.addEventListener('click', async () => {
+                if (!currentMediaToDelete) return;
+                const { id, type } = currentMediaToDelete;
+                const storeName = type === 'image' ? GALLERY_STORE : VIDEO_STORE;
+
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.delete(id);
+
+                request.onsuccess = () => {
+                    console.log(`${type} deleted: ${id}`);
+                    closeMediaViewer();
+                    if (type === 'image') {
+                        loadGalleryItems();
+                    } else {
+                        loadVideoItems();
+                    }
+                };
+                request.onerror = (event) => {
+                    console.error(`Error deleting ${type}:`, event.target.error);
+                };
+            });
+
+            downloadFullscreenMediaBtn.addEventListener('click', async () => {
+                if (!currentMediaToDelete) return;
+                const { type, src } = currentMediaToDelete;
+
+                const a = document.createElement('a');
+                a.href = src;
+                a.download = `${type}_${Date.now()}.${type === 'image' ? 'png' : 'mp4'}`; // Simple file name
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                alert(`${type} downloaded!`);
+            });
+
+
+            // --- Video Features ---
+            const videoFileInput = document.getElementById('video-file-input');
+            const importVideoBtn = document.getElementById('import-video-btn');
+            const videoGrid = document.getElementById('video-grid');
+            const videoPlayer = document.getElementById('video-player');
+            const videoControls = document.querySelector('.video-controls');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const volumeSlider = document.getElementById('volume-slider');
+            const brightnessSlider = document.getElementById('brightness-slider');
+            const deleteVideoBtn = document.getElementById('delete-video-btn');
+            const downloadVideoBtn = document.getElementById('download-video-btn');
+
+            let currentPlayingVideo = null; // Stores { id, src } of the video currently loaded in the small player
+
+            importVideoBtn.addEventListener('click', () => videoFileInput.click());
+
+            videoFileInput.addEventListener('change', async (event) => {
+                const files = event.target.files;
+                if (!files.length) return;
+
+                for (const file of files) {
+                    if (file.type.startsWith('video/')) {
+                        const reader = new FileReader();
+                        reader.onload = async (e) => {
+                            const transaction = db.transaction([VIDEO_STORE], 'readwrite');
+                            const store = transaction.objectStore(VIDEO_STORE);
+                            const newItem = {
+                                type: file.type,
+                                data: e.target.result, // Base64
+                                timestamp: Date.now()
+                            };
+                            store.add(newItem);
+                            transaction.oncomplete = () => {
+                                console.log('Video added to vault');
+                                loadVideoItems();
+                            };
+                            transaction.onerror = (event) => {
+                                console.error('Error adding video:', event.target.error);
+                            };
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                }
+                event.target.value = null; // Clear input
+            });
+
+            function loadVideoItems() {
+                if (!db) return;
+                const transaction = db.transaction([VIDEO_STORE], 'readonly');
+                const store = transaction.objectStore(VIDEO_STORE);
+                const request = store.getAll();
+
+                request.onsuccess = () => {
+                    videoGrid.innerHTML = ''; // Clear existing
+                    if (request.result.length === 0) {
+                        videoGrid.innerHTML = '<div class="gallery-item placeholder"><i class="fas fa-video"></i></div>';
+                        return;
+                    }
+                    request.result.forEach(item => {
+                        const thumbnail = document.createElement('div');
+                        thumbnail.classList.add('gallery-item');
+                        thumbnail.style.position = 'relative';
+                        thumbnail.dataset.id = item.id;
+
+                        // Create a video element to capture a thumbnail or just show a play icon
+                        const vidThumb = document.createElement('video');
+                        vidThumb.src = item.data;
+                        vidThumb.muted = true;
+                        vidThumb.preload = "metadata";
+                        vidThumb.style.width = '100%';
+                        vidThumb.style.height = '100%';
+                        vidThumb.style.objectFit = 'cover';
+                        thumbnail.appendChild(vidThumb);
+
+                        const playIcon = document.createElement('i');
+                        playIcon.classList.add('fas', 'fa-play');
+                        playIcon.style.position = 'absolute';
+                        playIcon.style.top = '50%';
+                        playIcon.style.left = '50%';
+                        playIcon.style.transform = 'translate(-50%, -50%)';
+                        playIcon.style.color = 'white';
+                        playIcon.style.fontSize = '2em';
+                        playIcon.style.textShadow = '0 0 5px rgba(0,0,0,0.8)';
+                        thumbnail.appendChild(playIcon);
+
+
+                        thumbnail.addEventListener('click', () => {
+                            // Stop any currently playing video
+                            if (videoPlayer.style.display === 'block') {
+                                videoPlayer.pause();
+                                videoPlayer.currentTime = 0;
+                            }
+
+                            // Load and play the selected video in the dedicated player
+                            videoPlayer.src = item.data;
+                            videoPlayer.style.display = 'block';
+                            videoControls.style.display = 'flex';
+                            videoPlayer.load();
+                            videoPlayer.play();
+                            playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                            currentPlayingVideo = { id: item.id, src: item.data };
+                        });
+                        videoGrid.appendChild(thumbnail);
+                    });
+                };
+                request.onerror = (event) => {
+                    console.error('Error loading video items:', event.target.error);
+                };
+            }
+
+            playPauseBtn.addEventListener('click', () => {
+                if (videoPlayer.paused) {
+                    videoPlayer.play();
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                } else {
+                    videoPlayer.pause();
+                    playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+                }
+            });
+
+            videoPlayer.addEventListener('ended', () => {
+                playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+            });
+
+            volumeSlider.addEventListener('input', (e) => {
+                videoPlayer.volume = e.target.value;
+            });
+
+            brightnessSlider.addEventListener('input', (e) => {
+                videoPlayer.style.filter = `brightness(${e.target.value})`;
+            });
+
+            deleteVideoBtn.addEventListener('click', async () => {
+                if (!currentPlayingVideo) {
+                    alert('No video selected to delete.');
+                    return;
+                }
+                const { id } = currentPlayingVideo;
+                const transaction = db.transaction([VIDEO_STORE], 'readwrite');
+                const store = transaction.objectStore(VIDEO_STORE);
+                const request = store.delete(id);
+
+                request.onsuccess = () => {
+                    console.log(`Video deleted: ${id}`);
+                    videoPlayer.pause();
+                    videoPlayer.src = '';
+                    videoPlayer.style.display = 'none';
+                    videoControls.style.display = 'none';
+                    currentPlayingVideo = null;
+                    loadVideoItems();
+                };
+                request.onerror = (event) => {
+                    console.error('Error deleting video:', event.target.error);
+                };
+            });
+
+            downloadVideoBtn.addEventListener('click', () => {
+                if (!currentPlayingVideo) {
+                    alert('No video selected to download.');
+                    return;
+                }
+                const a = document.createElement('a');
+                a.href = currentPlayingVideo.src;
+                a.download = `video_${Date.now()}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                alert('Video downloaded!');
+            });
+
+            // --- Private Browser ---
+            const browserUrlInput = document.getElementById('browser-url-input');
+            const browserGoBtn = document.getElementById('browser-go-btn');
+            const browserIframe = document.getElementById('browser-iframe');
+
+            function navigateBrowser() {
+                let url = browserUrlInput.value.trim();
+                if (!url) return;
+
+                if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                    // Assume it's a search term if not a URL
+                    url = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+                }
+
+                // Append a random query parameter to prevent caching and trick some iframe blocking
+                const timestamp = new Date().getTime();
+                const separator = url.includes('?') ? '&' : '?';
+                browserIframe.src = `${url}${separator}_t=${timestamp}`;
+
+                // Clear input after navigation
+                browserUrlInput.value = '';
+            }
+
+            browserGoBtn.addEventListener('click', navigateBrowser);
+            browserUrlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    navigateBrowser();
+                }
+            });
+
+            // --- YouTube Tab ---
+            const youtubeSearchInput = document.getElementById('youtube-search-input');
+            const youtubeSearchBtn = document.getElementById('youtube-search-btn');
+            const youtubeResultsDiv = document.getElementById('youtube-results');
+            const youtubePlayerIframe = document.getElementById('youtube-player-iframe');
+            const youtubeFullscreenPlayer = document.getElementById('youtube-fullscreen-player');
+            const youtubeCloseFullscreenBtn = document.getElementById('youtube-close-fullscreen-btn');
+
+            // NOTE: YouTube API Key would be required for proper search results.
+            // For a vanilla JS example without a backend, a simpler approach for direct embeds is used.
+            // This example will search Google for YouTube videos and extract IDs from links.
+            // A more robust solution would involve a server-side proxy for the YouTube Data API.
+
+            youtubeSearchBtn.addEventListener('click', async () => {
+                const query = youtubeSearchInput.value.trim();
+                if (!query) return;
+
+                youtubeResultsDiv.innerHTML = 'Searching...';
+
+                // A very basic and limited search simulation:
+                // This is a placeholder as direct YouTube API calls from client-side
+                // are usually restricted by CORS or require an API key and rate limits.
+                // For this example, we'll try to simulate fetching some embeddable videos.
+                const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+                // In a real app, you'd fetch this from a backend that proxies YouTube API.
+                // For a client-side only example, this is challenging.
+                // We'll simulate some direct embed links instead of actual search results.
+
+                // Example: Hardcoded video IDs for demonstration
+                const sampleVideoIds = [
+                    'dQw4w9WgXcQ', // Rick Astley
+                    'LXb3EKWsInQ', // Lo-fi Hip Hop Radio
+                    'kJQP7kiw5Fk', // Despacito
+                    'mQG4oN-c2G4' // Baby Shark
+                ];
+                const displayedVideos = [];
+                for (let i = 0; i < 4; i++) { // Show up to 4 random sample videos
+                    const randomIndex = Math.floor(Math.random() * sampleVideoIds.length);
+                    displayedVideos.push(sampleVideoIds[randomIndex]);
+                }
+
+
+                youtubeResultsDiv.innerHTML = '';
+                displayedVideos.forEach(videoId => {
+                    const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                    const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`; // Medium quality thumbnail
+
+                    const thumbnailDiv = document.createElement('div');
+                    thumbnailDiv.classList.add('youtube-thumbnail');
+                    thumbnailDiv.innerHTML = `<img src="${thumbnailUrl}" alt="Video Thumbnail"> <i class="fas fa-play play-icon"></i>`;
+                    thumbnailDiv.addEventListener('click', () => {
+                        youtubePlayerIframe.src = embedUrl;
+                        youtubeFullscreenPlayer.classList.add('active');
+                    });
+                    youtubeResultsDiv.appendChild(thumbnailDiv);
+                });
+
+                if (displayedVideos.length === 0) {
+                     youtubeResultsDiv.innerHTML = '<p style="text-align:center; color: var(--text-color-dark);">No direct embeddable videos found for this search.</p>';
+                }
+            });
+
+            youtubeCloseFullscreenBtn.addEventListener('click', () => {
+                youtubePlayerIframe.src = ''; // Stop video
+                youtubeFullscreenPlayer.classList.remove('active');
+            });
+
+
+            // --- Games Library ---
+            const gamesGrid = document.getElementById('games-grid');
+            const gameFullscreenIframe = document.getElementById('game-fullscreen-iframe');
+            const gameCloseFullscreenBtn = document.getElementById('game-close-fullscreen-btn');
+
+            document.querySelectorAll('.game-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const gameUrl = card.dataset.gameUrl;
+                    gameFullscreenIframe.src = gameUrl;
+                    gameFullscreenIframe.classList.add('active');
+                    gameCloseFullscreenBtn.style.display = 'flex';
+                });
+            });
+
+            gameCloseFullscreenBtn.addEventListener('click', () => {
+                gameFullscreenIframe.src = ''; // Stop game
+                gameFullscreenIframe.classList.remove('active');
+                gameCloseFullscreenBtn.style.display = 'none';
+            });
+        });
+    </script>
+</body>
+</html>
